@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>SMC Learning Desk</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#edf4fc;font:14px system-ui}header{padding:16px;background:#101827;border-bottom:1px solid #29394f}h1{font-size:19px;margin:0 0 4px}.muted{color:#9aabc2;font-size:12px}main{max-width:850px;margin:auto;padding:12px;display:grid;gap:12px}.card{background:#121d2e;border:1px solid #29394f;border-radius:14px;padding:12px}.controls{display:flex;gap:8px;flex-wrap:wrap}button,select{background:#1b2a40;color:#eef4fb;border:1px solid #344a67;border-radius:9px;padding:9px 12px;font:inherit}button.active{background:#244b75}#chart{height:340px;margin-top:10px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.metric{padding:10px;background:#0e1929;border:1px solid #29394f;border-radius:10px}.metric b{display:block;color:#9aabc2;font-size:12px}.metric span{display:block;margin-top:5px}.chatlog{height:145px;overflow:auto;padding:10px;background:#0e1929;border-radius:10px;margin:8px 0}.chatrow{display:flex;gap:8px}.chatrow input{min-width:0;flex:1;background:#1b2a40;color:white;border:1px solid #344a67;border-radius:9px;padding:10px}.note{font-size:12px;line-height:1.5;color:#aebed1}footer{text-align:center;padding:18px;color:#9aabc2;font-size:11px}
+</style></head><body>
+<header><h1>SMC Learning Desk</h1><div class="muted">Offline-style chart learning prototype · simulated candles only</div></header>
+<main>
+
+<section class="card" id="installCard" style="display:none">
+ <div style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap">
+  <div><b>Install SMC Learning Desk</b><div class="muted">Add an app icon to your home screen.</div></div>
+  <button id="installBtn">Install app</button>
+ </div>
+</section>
+
+<section class="card"><div class="controls"><select id="market"><option>Gold example (XAUUSD)</option><option>NASDAQ example (NAS100)</option></select><button id="new">Generate example</button></div>
+<div class="controls" style="margin-top:9px"><button class="tf active" data-tf="M15">M15</button><button class="tf" data-tf="M30">M30</button><button class="tf" data-tf="H1">H1</button><button class="tf" data-tf="H4">H4</button><button class="tf" data-tf="D1">D1</button></div>
+<div id="chart"></div><p class="muted" id="chartnote">Illustrative candles only — not live or historical market prices.</p></section>
+<section class="card"><h2 style="font-size:15px;margin:0 0 10px">Learning observations</h2><div class="grid"><div class="metric"><b>Example structure</b><span id="structure">—</span></div><div class="metric"><b>Example FVG patterns</b><span id="fvg">—</span></div><div class="metric"><b>Example swing points</b><span id="swings">—</span></div><div class="metric"><b>Selected example</b><span id="symbol">Gold example</span></div></div><p class="note" id="explain">Generate an example to explore how candle patterns can be labelled.</p></section>
+<section class="card"><h2 style="font-size:15px;margin:0">Concept chat</h2><p class="note">A built-in glossary helper. It does not analyse live markets or provide trading signals.</p><div class="chatlog" id="log">DESK: Ask about BOS, MSS/CHoCH, OB, FVG, IFVG or liquidity sweeps.</div><div class="chatrow"><input id="q" placeholder="Ask about a concept"><button id="ask">Ask</button></div></section>
+<section class="card"><p class="note"><b>Important:</b> This prototype uses generated example candles, not a market-data provider. It cannot be used to make financial decisions, does not connect to a broker, and cannot place orders. It is designed only to help learn chart terminology and visual patterns.</p></section>
+</main><footer>SMC Learning Desk · Educational prototype</footer>
+<script>
+let chart,series,tf='M15';
+function init(){if(!window.LightweightCharts)return;chart=LightweightCharts.createChart(document.getElementById('chart'),{layout:{background:{color:'#121d2e'},textColor:'#b9c9dc'},grid:{vertLines:{color:'#1e2b3e'},horzLines:{color:'#1e2b3e'}},rightPriceScale:{borderColor:'#34465e'},timeScale:{borderColor:'#34465e',timeVisible:true},width:document.getElementById('chart').clientWidth,height:340});series=chart.addCandlestickSeries({upColor:'#42c99a',downColor:'#ff7c87',borderUpColor:'#42c99a',borderDownColor:'#ff7c87',wickUpColor:'#42c99a',wickDownColor:'#ff7c87'});new ResizeObserver(()=>chart.applyOptions({width:document.getElementById('chart').clientWidth})).observe(document.getElementById('chart'))}
+function generate(){if(!series)return;let seed=document.getElementById('market').selectedIndex;let p=seed?18000:2300;let t=Date.UTC(2026,0,1)/1000;let step={M15:900,M30:1800,H1:3600,H4:14400,D1:86400}[tf];let arr=[];for(let i=0;i<100;i++){let drift=(i>45&&i<65?1.1:-.22)+(Math.sin(i/7)*.15);let o=p;let c=o+drift+(Math.random()-.5)*5;let h=Math.max(o,c)+Math.random()*2.5;let l=Math.min(o,c)-Math.random()*2.5;arr.push({time:t+i*step,open:+o.toFixed(2),high:+h.toFixed(2),low:+l.toFixed(2),close:+c.toFixed(2)});p=c}series.setData(arr);chart.timeScale().fitContent();let up=arr[arr.length-1].close>arr[arr.length-10].close;$('structure').textContent=up?'Recent upward movement':'Recent downward movement';let gaps=0;for(let i=2;i<arr.length;i++)if(arr[i].low>arr[i-2].high||arr[i].high<arr[i-2].low)gaps++;$('fvg').textContent=gaps+' possible three-candle gaps';$('swings').textContent='Illustrative pivots';$('symbol').textContent=seed?'NASDAQ example':'Gold example';$('explain').textContent='These candles are randomly generated examples. The gap count is a simple geometry exercise, not a verified FVG or a market signal. Compare the candle relationships and practise explaining what would qualify under your chosen definitions.'}
+function $(id){return document.getElementById(id)}
+document.querySelectorAll('.tf').forEach(b=>b.onclick=()=>{tf=b.dataset.tf;document.querySelectorAll('.tf').forEach(x=>x.classList.toggle('active',x===b));generate()});$('new').onclick=generate;$('market').onchange=generate;
+const defs={bos:'BOS (break of structure) is a break beyond a previously identified swing high or low. Swing selection rules should be defined consistently.',mss:'MSS (market structure shift), often used similarly to CHoCH, describes a possible change in short-term structure. Definitions vary.',choch:'CHoCH means change of character. Many educators use it similarly to MSS, but their confirmation rules differ.',ob:'An order block is often described as the last opposing candle or candle cluster before displacement. Boundary rules vary.',fvg:'A fair value gap is a three-candle price imbalance where candle 1 and candle 3 do not overlap across a price range.',ifvg:'An inverse FVG is generally an earlier FVG that price closes through and that may later act in the opposite direction. A wick alone may not qualify.',liquidity:'A liquidity sweep is commonly described as price moving beyond a visible swing and then returning back through it. One wick can be ambiguous.'};
+$('ask').onclick=()=>{let q=$('q').value.trim().toLowerCase();if(!q)return;let k=Object.keys(defs).find(x=>q.includes(x));let answer=k?defs[k]:'Try asking about BOS, MSS, CHoCH, order blocks, FVGs, IFVGs or liquidity sweeps.';$('log').innerHTML+='\\nYOU: '+$('q').value+'\\nDESK: '+answer;$('q').value=''};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('ask').click()});init();generate();
+</script>
+<script>
+let deferredInstallPrompt=null;
+const installCard=document.getElementById('installCard');
+const installBtn=document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault(); deferredInstallPrompt=e;
+ if(installCard) installCard.style.display='block';
+});
+if(installBtn) installBtn.addEventListener('click',async()=>{
+ if(!deferredInstallPrompt){alert('If Chrome does not show an install prompt, open the browser menu and choose Install app or Add to Home screen.');return;}
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;
+ if(installCard) installCard.style.display='none';
+});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+
+</body></html>
